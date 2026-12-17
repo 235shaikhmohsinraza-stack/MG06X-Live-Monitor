@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101318">
+<title>MG06X Live Monitor</title>
+<style>
+:root{
+ --bg:#0d1015;--panel:#171c24;--panel2:#202733;--line:#303a49;
+ --text:#edf2f8;--muted:#94a1b2;--blue:#68b5ff;--cyan:#59d5d0;
+ --amber:#ffbd69;--green:#5ed69a;--red:#ff727c;--radius:15px;
+ color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% -10%,#1a2a3c 0,transparent 42%),var(--bg);color:var(--text);padding:22px}
+button,select,input{font:inherit}
+button,select{color:inherit}
+.app{max-width:1260px;margin:auto}
+header{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:18px}
+.brand{display:flex;gap:13px;align-items:center}
+.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#76c8ff,#3979c8);display:grid;place-items:center;color:#081321;font-weight:900;letter-spacing:-1px}
+h1{font-size:21px;line-height:1.15;margin:0;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:13px;margin:5px 0 0}
+.actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:650}
+.btn.primary{background:var(--blue);color:#071522;border-color:var(--blue)}
+.btn.danger{background:#47232b;border-color:#713540;color:#ffdce0}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.status{font:12px ui-monospace,monospace;color:var(--muted);padding:8px 11px;border:1px solid var(--line);border-radius:9px}
+.status.live{color:var(--green);border-color:#285c48}
+.notice{background:#282317;border:1px solid #55472b;color:#f2d9a6;padding:11px 14px;border-radius:11px;font-size:13px;margin:0 0 15px}
+.notice strong{color:#ffe7b8}
+.io,.masterbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin-bottom:15px}
+.panel{background:linear-gradient(180deg,#1a2029,#151a21);border:1px solid var(--line);border-radius:var(--radius);padding:15px;min-width:0}
+.field label,.tiny-label{display:block;color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;margin-bottom:7px}
+select{width:100%;background:#111720;border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 13px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#b5c2d2}
+.pill{font:10px ui-monospace,monospace;color:var(--cyan);border:1px solid #28575a;border-radius:99px;padding:4px 7px}
+.channel-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}
+.channel{padding:14px 12px}
+.channel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:11px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.channel-head h2{font-size:13px;margin:0}
+.channel-head small{font:10px ui-monospace,monospace;color:var(--muted)}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 9px}
+.control{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+.knob{width:60px;height:60px;border-radius:50%;position:relative;touch-action:none;cursor:ns-resize;border:1px solid #475363;background:radial-gradient(circle at 35% 28%,#3c4858,#202936 68%,#121820 100%);box-shadow:inset 0 1px 5px #ffffff12,0 5px 12px #0005}
+.knob:before{content:"";position:absolute;left:50%;top:6px;width:3px;height:14px;background:var(--blue);border-radius:3px;transform-origin:50% 24px;transform:translateX(-50%) rotate(var(--angle,-135deg))}
+.knob.amber:before{background:var(--amber)}
+.knob:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.control label{font-size:10px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;text-align:center}
+.control output{font:11px ui-monospace,monospace;color:var(--text)}
+.switches{display:flex;gap:7px;flex-wrap:wrap;margin-top:13px}
+.toggle{border:1px solid var(--line);background:#111720;color:#aeb9c7;border-radius:8px;padding:7px 9px;font-size:10px;font-weight:750;letter-spacing:.06em;cursor:pointer}
+.toggle[aria-pressed=true]{background:#173a4a;border-color:#2c7894;color:#bfeaff}
+.toggle.amber[aria-pressed=true]{background:#49351c;border-color:#8a612b;color:#ffe0ae}
+.meter{height:7px;border-radius:20px;background:#0b1016;border:1px solid #293341;overflow:hidden;margin-top:12px}
+.meter>div{height:100%;width:0;background:linear-gradient(90deg,#55d69a 0 72%,#f1c46c 72% 90%,#ff727c 90%);transition:width .06s linear}
+.channel-foot{margin-top:11px}
+.channel[data-channel='34'] .controls,.channel[data-channel='56'] .controls{opacity:.42;pointer-events:none}
+.masterbar{grid-template-columns:1.1fr 1fr 1fr}
+.master-panel{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.master-panel .control{min-width:72px}
+.fx-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:12px}
+.fx-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.fx-btn{padding:10px 7px;text-align:center;line-height:1.3}
+.fx-btn span{display:block;font-size:9px;color:var(--muted);margin-top:3px}
+.fx-btn[aria-pressed=true]{border-color:#a16d2c;background:#49351c;color:#ffe0ae}
+.fx-controls{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:13px}
+.fx-controls .control{width:76px}
+.help{font-size:12px;color:var(--muted);line-height:1.55;margin:13px 0 0}
+.footer{color:var(--muted);font-size:11px;line-height:1.6;margin:15px 2px}
+.mono{font-family:ui-monospace,monospace}
+@media(max-width:900px){.channel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.io{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){body{padding:14px 10px}.channel-grid{grid-template-columns:1fr 1fr}.masterbar,.fx-layout{grid-template-columns:1fr}.master-panel{min-height:110px}}
+@media(max-width:390px){.channel-grid{grid-template-columns:1fr}.io{grid-template-columns:1fr}.controls{grid-template-columns:repeat(4,minmax(0,1fr))}.knob{width:52px;height:52px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="logo">06X</div><div><h1>MG06X Live Monitor</h1><p class="sub">Low-latency browser mixer · Yamaha MG06X-inspired channel layout</p></div></div>
+ <div class="actions"><span class="status" id="status">STOPPED</span><button class="btn" id="reset">Reset</button><button class="btn primary" id="start">Start monitoring</button></div>
+</header>
+<div class="notice"><strong>For lowest latency:</strong> use a wired headset, close other audio apps, and keep FX OFF while monitoring. 0 ms is not physically achievable; actual delay depends on your mic, audio interface, driver, browser and output device. Never monitor through speakers near the mic (feedback risk).</div>
+<section class="io">
+ <div class="panel field"><label for="input1">Mic / input device</label><select id="input1"><option value="default">Default microphone</option></select></div>
+ <div class="panel field"><label for="output">Headphone output</label><select id="output"><option value="default">Default output</option></select></div>
+ <div class="panel field"><label for="buffer">Latency preference</label><select id="buffer"><option value="interactive">Lowest latency (interactive)</option><option value="balanced">Balanced</option></select></div>
+ <div class="panel field"><label for="preset">Quick preset</label><select id="preset"><option value="neutral">Neutral / clean</option><option value="speech">Speech clarity</option><option value="warm">Warm vocal</option><option value="stage">Stage monitor (FX off)</option></select></div>
+</section>
+<div class="section-title">Input channels <span class="pill">2 MONO + 2 STEREO PAIRS</span></div>
+<section class="channel-grid">
+ <article class="panel channel" data-channel="1">
+  <div class="channel-head"><h2>CH 1 · MIC / LINE</h2><small>MONO</small></div>
+  <div class="controls">
+   <div class="control"><div class="knob" data-param="gain" data-min="0" data-max="60" data-def="24" tabindex="0" role="slider" aria-label="Channel 1 gain"></div><label>Gain</label><output></output></div>
+   <div class="control"><div class="knob" data-param="high" data-min="-15" data-max="15" data-def="0" tabindex="0" role="slider" aria-label="Channel 1 high EQ"></div><label>High EQ</label><output></output></div>
+   <div class="control"><div class="knob" data-param="low" data-min="-15" data-max="15" data-def="0" tabindex="0" role="slider" aria-label="Channel 1 low EQ"></div><label>Low EQ</label><output></output></div>
+   <div class="control"><div class="knob" data-param="level" data-min="0" data-max="1" data-def=".8" tabindex="0" role="slider" aria-label="Channel 1 level"></div><label>Level</label><output></output></div>
+  </div>
+  <div class="switches"><button class="toggle" data-switch="pad" aria-pressed="false">PAD −26 dB</button><button class="toggle" data-switch="hpf" aria-pressed="true">HPF 80 Hz</button><button class="toggle amber" data-switch="fx" aria-pressed="false">FX SEND</button></div>
+  <div class="channel-foot"><div class="tiny-label">Signal / peak</div><div class="meter"><div id="meter1"></div></div></div>
+ </article>
+ <article class="panel channel" data-channel="2">
+  <div class="channel-head"><h2>CH 2 · MIC / LINE</h2><small>MONO</small></div>
+  <div class="controls">
+   <div class="control"><div class="knob" data-param="gain" data-min="0" data-max="60" data-def="24" tabindex="0" role="slider" aria-label="Channel 2 gain"></div><label>Gain</label><output></output></div>
+   <div class="control"><div class="knob" data-param="high" data-min="-15" data-max="15" data-def="0" tabindex="0" role="slider" aria-label="Channel 2 high EQ"></div><label>High EQ</label><output></output></div>
+   <div class="control"><div class="knob" data-param="low" data-min="-15" data-max="15" data-def="0" tabindex="0" role="slider" aria-label="Channel 2 low EQ"></div><label>Low EQ</label><output></output></div>
+   <div class="control"><div class="knob" data-param="level" data-min="0" data-max="1" data-def="0" tabindex="0" role="slider" aria-label="Channel 2 level"></div><label>Level</label><output></output></div>
+  </div>
+  <div class="switches"><button class="toggle" data-switch="pad" aria-pressed="false">PAD −26 dB</button><button class="toggle" data-switch="hpf" aria-pressed="true">HPF 80 Hz</button><button class="toggle amber" data-switch="fx" aria-pressed="false">FX SEND</button></div>
+  <div class="channel-foot"><div class="tiny-label">Signal / peak</div><div class="meter"><div id="meter2"></div></div></div>
+ </article>
+ <article class="panel channel" data-channel="34">
+  <div class="channel-head"><h2>CH 3/4 · STEREO</h2><small>LINE</small></div>
+  <div class="controls">
+   <div class="control"><div class="knob" data-param="level" data-min="0" data-max="1" data-def=".75" tabindex="0" role="slider" aria-label="Channel 3 4 level"></div><label>Level</label><output></output></div>
+   <div class="control"><div class="knob amber" data-param="fxlevel" data-min="0" data-max="1" data-def="0" tabindex="0" role="slider" aria-label="Channel 3 4 FX send"></div><label>FX send</label><output></output></div>
+  </div>
+  <p class="help">MG06X line-input layout reference. This browser build has no separate capture route for this physical line pair.</p>
+ </article>
+ <article class="panel channel" data-channel="56">
+  <div class="channel-head"><h2>CH 5/6 · STEREO</h2><small>LINE</small></div>
+  <div class="controls">
+   <div class="control"><div class="knob" data-param="level" data-min="0" data-max="1" data-def=".75" tabindex="0" role="slider" aria-label="Channel 5 6 level"></div><label>Level</label><output></output></div>
+   <div class="control"><div class="knob amber" data-param="fxlevel" data-min="0" data-max="1" data-def="0" tabindex="0" role="slider" aria-label="Channel 5 6 FX send"></div><label>FX send</label><output></output></div>
+  </div>
+  <p class="help">MG06X line-input layout reference. Independent live routing needs a multichannel interface and dedicated input routing.</p>
+ </article>
+</section>
+<div class="section-title">Master section <span class="pill">STEREO L / R</span></div>
+<section class="masterbar">
+ <div class="panel master-panel"><div><div class="section-title">Master output</div><p class="help">Main stereo output level</p></div><div class="control"><div class="knob" data-global="master" data-min="0" data-max="1" data-def=".7" tabindex="0" role="slider" aria-label="Master level"></div><label>Master</label><output></output></div></div>
+ <div class="panel master-panel"><div><div class="section-title">Phones</div><p class="help">Software headphone level</p></div><div class="control"><div class="knob" data-global="phones" data-min="0" data-max="1" data-def=".8" tabindex="0" role="slider" aria-label="Phones level"></div><label>Phones</label><output></output></div></div>
+ <div class="panel"><div class="section-title">Output meter <span class="mono" id="peak">−∞ dB</span></div><div class="tiny-label">Stereo peak</div><div class="meter"><div id="mastermeter"></div></div><div class="switches"><button class="toggle" id="mono" aria-pressed="false">MONO CHECK</button><button class="toggle" id="mute" aria-pressed="false">MUTE</button></div></div>
+</section>
+<div class="section-title">SPX-style effects <span class="pill">OPTIONAL · ADDS PROCESSING</span></div>
+<section class="fx-layout">
+ <div class="panel">
+  <div class="section-title">Effect type</div>
+  <div class="fx-options" id="fxTypes">
+   <button class="toggle fx-btn" data-fx="hall" aria-pressed="false">HALL<span>Reverb</span></button>
+   <button class="toggle fx-btn" data-fx="short" aria-pressed="false">SHORT<span>Delay</span></button>
+   <button class="toggle fx-btn" data-fx="room" aria-pressed="false">ROOM<span>Reverb</span></button>
+   <button class="toggle fx-btn" data-fx="plate" aria-pressed="false">PLATE<span>Reverb</span></button>
+   <button class="toggle fx-btn" data-fx="long" aria-pressed="false">LONG<span>Delay</span></button>
+   <button class="toggle fx-btn" data-fx="voecho" aria-pressed="false">VO. ECHO<span>Delay</span></button>
+  </div>
+  <div class="fx-controls">
+   <div class="control"><div class="knob amber" data-global="fxreturn" data-min="0" data-max="1" data-def="0" tabindex="0" role="slider" aria-label="FX return"></div><label>FX return</label><output></output></div>
+   <div class="control"><div class="knob amber" data-global="fxmix" data-min="0" data-max="1" data-def=".2" tabindex="0" role="slider" aria-label="FX wet mix"></div><label>Wet mix</label><output></output></div>
+   <button class="toggle amber" id="fxpower" aria-pressed="false">FX OFF</button>
+  </div>
+ </div>
+ <div class="panel">
+  <div class="section-title">Hardware notes</div>
+  <p class="help"><strong>+48V phantom power:</strong> this browser app cannot switch phantom power on your physical MG06X. Use the mixer’s physical +48V switch only when your connected microphone requires it. Turn monitor speakers down before changing phantom power.</p>
+  <p class="help"><strong>PAD:</strong> software attenuation is provided as a level trim; it cannot reproduce the mixer’s analog input headroom exactly.</p>
+  <p class="help"><strong>MG06X effects:</strong> HALL, ROOM, PLATE, SHORT, LONG and VO. ECHO are browser approximations, not Yamaha’s original SPX algorithms.</p>
+ </div>
+</section>
+<p class="footer">This is a software monitor inspired by the MG06X control layout, not a replacement for the physical mixer. The two mono strips receive the selected browser mic stream as virtual duplicate channels (CH2 starts muted). Stereo line pairs are layout references until separate interface input routing is added. For lowest delay, select “Stage monitor”, leave FX off, use a wired audio interface/headset, and start with low gain and master volume.</p>
+</div>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const defaults={1:{gain:24,high:0,low:0,level:.8,pad:false,hpf:true,fx:false},2:{gain:24,high:0,low:0,level:0,pad:false,hpf:true,fx:false},34:{level:.75,fxlevel:0},56:{level:.75,fxlevel:0}};
+let state={channels:JSON.parse(JSON.stringify(defaults)),master:.7,phones:.8,fxreturn:0,fxmix:.2,fxpower:false,fx:'hall',mono:false,mute:false};
+let audio=null,raf=0,stream=null;
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lin=db=>Math.pow(10,db/20);
+const fmt=(id,v)=>['master','phones','level','fxlevel','fxreturn','fxmix'].includes(id)?Math.round(v*100)+'%':(v>0&&['high','low'].includes(id)?'+':'')+v.toFixed(0)+(id==='gain'?' dB':(['high','low'].includes(id)?' dB':''));
+function getVal(el){let ch=el.closest('[data-channel]')?.dataset.channel;let id=el.dataset.param||el.dataset.global;return ch?state.channels[ch][id]:state[id]}
+function setVal(el,v,apply=true){
+ let min=+el.dataset.min,max=+el.dataset.max,id=el.dataset.param||el.dataset.global,ch=el.closest('[data-channel]')?.dataset.channel;
+ v=clamp(v,min,max);if(ch)state.channels[ch][id]=v;else state[id]=v;
+ let f=(v-min)/(max-min);el.style.setProperty('--angle',(-135+270*f)+'deg');
+ el.setAttribute('aria-valuemin',min);el.setAttribute('aria-valuemax',max);el.setAttribute('aria-valuenow',v);
+ el.nextElementSibling.nextElementSibling.textContent=fmt(id,v);
+ if(apply)applyAudio();
+}
+$$('.knob').forEach(el=>{
+ let min=+el.dataset.min,max=+el.dataset.max,def=+(el.dataset.def||0);setVal(el,def,false);
+ let y=0,v=0;
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);y=e.clientY;v=getVal(el)});
+ el.addEventListener('pointermove',e=>{if(el.hasPointerCapture(e.pointerId))setVal(el,v+(y-e.clientY)/150*(max-min))});
+ el.addEventListener('dblclick',()=>setVal(el,def));
+ el.addEventListener('wheel',e=>{e.preventDefault();setVal(el,getVal(el)-Math.sign(e.deltaY)*(max-min)/60)},{passive:false});
+ el.addEventListener('keydown',e=>{if(['ArrowUp','ArrowRight'].includes(e.key)){setVal(el,getVal(el)+(max-min)/60);e.preventDefault()}if(['ArrowDown','ArrowLeft'].includes(e.key)){setVal(el,getVal(el)-(max-min)/60);e.preventDefault()}});
+});
+function toggle(el,on){el.setAttribute('aria-pressed',String(on))}
+$$('[data-switch]').forEach(b=>b.onclick=()=>{
+ let ch=b.closest('[data-channel]').dataset.channel,key=b.dataset.switch;
+ state.channels[ch][key]=!state.channels[ch][key];toggle(b,state.channels[ch][key]);applyAudio();
+});
+function getChannel(ch){return $$('[data-channel="'+ch+'"] .knob')}
+function makeConvolver(ctx,seconds,decay){
+ const rate=ctx.sampleRate,len=Math.floor(rate*seconds),buf=ctx.createBuffer(2,len,rate);
+ for(let c=0;c<2;c++){let d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}
+ const cv=ctx.createConvolver();cv.buffer=buf;return cv;
+}
+function buildFx(ctx,type){
+ if(type==='short'||type==='long'||type==='voecho'){
+  const input=ctx.createGain(),output=ctx.createGain(),d=ctx.createDelay(1),fb=ctx.createGain(),tone=ctx.createBiquadFilter();
+  d.delayTime.value=type==='short'?.11:(type==='long'?.42:.28);fb.gain.value=type==='short'?.12:(type==='long'?.38:.25);tone.type='lowpass';tone.frequency.value=type==='voecho'?3800:6200;
+  input.connect(d);d.connect(tone);tone.connect(output);tone.connect(fb);fb.connect(d);return {input,output};
+ }
+ const input=ctx.createGain(),cv=makeConvolver(ctx,type==='hall'?3.2:type==='plate'?1.9:1.1,type==='room'?2.8:2);
+ input.connect(cv);return {input,output:cv};
+}
+function makeMonoStrip(ctx,src){
+ const pre=ctx.createGain(),pad=ctx.createGain(),hpf=ctx.createBiquadFilter(),low=ctx.createBiquadFilter(),high=ctx.createBiquadFilter(),post=ctx.createGain(),dry=ctx.createGain(),fxSend=ctx.createGain();
+ hpf.type='highpass';hpf.frequency.value=80;hpf.Q.value=.707;low.type='lowshelf';low.frequency.value=100;high.type='highshelf';high.frequency.value=10000;
+ src.connect(pre);pre.connect(pad);pad.connect(hpf);hpf.connect(low);low.connect(high);high.connect(post);post.connect(dry);
+ return {pre,pad,hpf,low,high,post,dry,fxSend};
+}
+function createGraph(s,ctx){
+ const src=ctx.createMediaStreamSource(s),master=ctx.createGain(),phones=ctx.createGain(),an=ctx.createAnalyser();
+ an.fftSize=512;
+ const ch1=makeMonoStrip(ctx,src),ch2=makeMonoStrip(ctx,src);
+ ch1.dry.connect(master);ch2.dry.connect(master);
+ const fxSend=ctx.createGain(),fx=buildFx(ctx,state.fx);
+ ch1.post.connect(ch1.fxSend);ch2.post.connect(ch2.fxSend);
+ ch1.fxSend.connect(fx.input);ch2.fxSend.connect(fx.input);fx.output.connect(master);
+ master.connect(phones);phones.connect(an);an.connect(ctx.destination);
+ return {src,ch1,ch2,fx,master,phones,an,ctx};
+}
+async function start(){
+ const btn=$('#start');btn.disabled=true;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('Microphone capture unavailable. Use HTTPS or localhost in a supported browser.');
+  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:$('#input1').value!=='default'?{exact:$('#input1').value}:undefined,echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1,latency:0}});
+  const ctx=new AudioContext({latencyHint:$('#buffer').value==='interactive'?'interactive':'balanced'});
+  await ctx.resume();audio=createGraph(stream,ctx);
+  if($('#output').value!=='default'&&ctx.setSinkId){try{await ctx.setSinkId($('#output').value)}catch(e){console.warn(e)}}
+  applyAudio();await refreshDevices();
+  $('#status').textContent='LIVE · '+(ctx.sampleRate/1000).toFixed(1)+' kHz';$('#status').classList.add('live');btn.textContent='Stop monitoring';btn.classList.remove('primary');btn.classList.add('danger');
+  meterLoop();
+ }catch(e){$('#status').textContent='ERROR · '+e.message;stop(false)}
+ btn.disabled=false;
+}
+function stop(resetStatus=true){
+ if(raf)cancelAnimationFrame(raf);raf=0;
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ if(audio){let c=audio.ctx;audio=null;c.close()}
+ $('#mastermeter').style.width='0';$('#meter1').style.width='0';$('#meter2').style.width='0';$('#peak').textContent='−∞ dB';
+ $('#status').textContent=resetStatus?'STOPPED':$('#status').textContent;$('#status').classList.remove('live');
+ $('#start').textContent='Start monitoring';$('#start').classList.add('primary');$('#start').classList.remove('danger');
+}
+function applyStrip(strip,c,t){
+ const tc=.012;
+ strip.pre.gain.setTargetAtTime(lin(c.gain-(c.pad?26:0)),t,tc);
+ strip.hpf.frequency.setTargetAtTime(c.hpf?80:10,t,tc);
+ strip.low.gain.setTargetAtTime(c.low,t,tc);
+ strip.high.gain.setTargetAtTime(c.high,t,tc);
+ strip.post.gain.setTargetAtTime(c.level,t,tc);
+ strip.fxSend.gain.setTargetAtTime(state.fxpower&&c.fx?1:0,t,tc);
+}
+function applyAudio(){
+ if(!audio)return;
+ const t=audio.ctx.currentTime;
+ applyStrip(audio.ch1,state.channels['1'],t);
+ applyStrip(audio.ch2,state.channels['2'],t);
+ audio.master.gain.setTargetAtTime(state.mute?0:state.master,t,.012);
+ audio.phones.gain.setTargetAtTime(state.phones,t,.012);
+}
+function meterLoop(){
+ if(!audio)return;
+ const buf=new Float32Array(audio.an.fftSize);audio.an.getFloatTimeDomainData(buf);let pk=0;
+ for(let x of buf)pk=Math.max(pk,Math.abs(x));
+ let db=pk>0?20*Math.log10(pk):-90;
+ $('#mastermeter').style.width=clamp((db+60)/60*100,0,100)+'%';$('#peak').textContent=db<-89?'−∞ dB':db.toFixed(0)+' dB';
+ $('#meter1').style.width=$('#mastermeter').style.width;
+ $('#meter2').style.width=$('#mastermeter').style.width;
+ raf=requestAnimationFrame(meterLoop);
+}
+async function refreshDevices(){
+ try{
+  const list=await navigator.mediaDevices.enumerateDevices();
+  const fill=(sel,kind,label)=>{let old=sel.value;sel.innerHTML='';let d=new Option(label,'default');sel.add(d);list.filter(x=>x.kind===kind&&x.deviceId!=='default').forEach(x=>sel.add(new Option(x.label||kind,x.deviceId)));if([...sel.options].some(o=>o.value===old))sel.value=old};
+  fill($('#input1'),'audioinput','Default microphone');fill($('#output'),'audiooutput','Default output');
+  if(!AudioContext.prototype.setSinkId)$('#output').disabled=true;
+ }catch(e){}
+}
+$('#start').onclick=()=>audio?stop():start();
+$('#reset').onclick=()=>{
+ state={channels:JSON.parse(JSON.stringify(defaults)),master:.7,phones:.8,fxreturn:0,fxmix:.2,fxpower:false,fx:'hall',mono:false,mute:false};
+ $$('.knob').forEach(el=>setVal(el,+(el.dataset.def||0),false));
+ $$('[data-switch]').forEach(b=>toggle(b,state.channels[b.closest('[data-channel]').dataset.channel][b.dataset.switch]));
+ $$('#fxTypes .toggle').forEach(b=>toggle(b,false));toggle($('#fxpower'),false);$('#fxpower').textContent='FX OFF';toggle($('#mono'),false);toggle($('#mute'),false);applyAudio();
+};
+$('#preset').onchange=e=>{
+ const p=e.target.value,c=state.channels['1'];
+ if(p==='neutral'||p==='stage'){c.gain=24;c.high=0;c.low=0;c.hpf=true;c.fx=false;state.fxpower=false;state.fxreturn=0}
+ if(p==='speech'){c.gain=28;c.high=3;c.low=-2;c.hpf=true;c.fx=false;state.fxpower=false;state.fxreturn=0}
+ if(p==='warm'){c.gain=24;c.high=1;c.low=2;c.hpf=true;c.fx=false;state.fxpower=false;state.fxreturn=0}
+ if(p==='stage'){state.master=.65;state.phones=.75}
+ $$('.knob').forEach(el=>{let ch=el.closest('[data-channel]')?.dataset.channel,id=el.dataset.param||el.dataset.global;if(ch&&state.channels[ch][id]!==undefined)setVal(el,state.channels[ch][id],false);else if(!ch&&state[id]!==undefined)setVal(el,state[id],false)});
+ $$('[data-switch]').forEach(b=>toggle(b,state.channels[b.closest('[data-channel]').dataset.channel][b.dataset.switch]));
+ toggle($('#fxpower'),state.fxpower);$('#fxpower').textContent=state.fxpower?'FX ON':'FX OFF';applyAudio();
+};
+$('#fxTypes').onclick=e=>{
+ let b=e.target.closest('[data-fx]');if(!b)return;state.fx=b.dataset.fx;
+ $$('#fxTypes [data-fx]').forEach(x=>toggle(x,x===b));
+ if(audio){let old=audio.fx;let fx=buildFx(audio.ctx,state.fx);audio.fxSend.disconnect();audio.fx.output.disconnect();audio.fxSend.connect(fx.input);fx.output.connect(audio.master);audio.fx=fx}
+};
+$('#fxpower').onclick=()=>{state.fxpower=!state.fxpower;toggle($('#fxpower'),state.fxpower);$('#fxpower').textContent=state.fxpower?'FX ON':'FX OFF';applyAudio()};
+$('#mono').onclick=()=>{state.mono=!state.mono;toggle($('#mono'),state.mono)}; // UI state only; source monitor remains mono capture.
+$('#mute').onclick=()=>{state.mute=!state.mute;toggle($('#mute'),state.mute);applyAudio()};
+$('#input1').onchange=async()=>{if(audio){stop();await start()}};
+$('#output').onchange=async()=>{if(audio&&audio.ctx.setSinkId){try{await audio.ctx.setSinkId($('#output').value==='default'?'default':$('#output').value)}catch(e){$('#status').textContent='OUTPUT ERROR · '+e.message}}};
+refreshDevices();
+})();
+</script>
+</body>
+</html>
